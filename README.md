@@ -2,6 +2,8 @@
 
 A job search plugin for applying to a few roles you have a real shot at.
 
+Works with Codex, Claude Code, Cursor, Gemini CLI and GitHub Copilot.
+
 Shortlist started as one person's job search setup. The outreach that got replies was a short note to a named person, so a big part of Shortlist is finding that person and drafting the note.
 
 Give it your LinkedIn URL or your resume and it'll find roles that fit. For each one you approve, it builds a resume from facts you've confirmed, finds who's screening for the role and drafts a note to them. Everything lands in Notion, Google Sheets or a CSV, whichever you already use.
@@ -17,12 +19,7 @@ It won't fill out an application, submit one or send a message. That part's on y
 
 ## Install
 
-### Claude Code
-
-```
-/plugin marketplace add smallball300/shortlist
-/plugin install shortlist@shortlist
-```
+The `.agents` and `.claude-plugin` folders only tell Codex and Claude Code how to install it. The skills themselves live in `skills/` and are shared by every tool.
 
 ### Codex
 
@@ -31,6 +28,13 @@ codex plugin marketplace add smallball300/shortlist
 ```
 
 Then open the Plugins Directory, pick the Shortlist marketplace and install it.
+
+### Claude Code
+
+```
+/plugin marketplace add smallball300/shortlist
+/plugin install shortlist@shortlist
+```
 
 ### Cursor, Gemini CLI, GitHub Copilot and other Agent Skills tools
 
