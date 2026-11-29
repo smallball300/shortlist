@@ -15,22 +15,26 @@ The CLI is `python3 <plugin root>/bin/shortlist`, written as `shortlist` below. 
 
 3. **Find new companies with Firecrawl search.**
    - Run site-scoped queries, one per board type and role family, like `site:jobs.ashbyhq.com <role family> <industry>`, `site:job-boards.greenhouse.io <role family> <industry>` and `site:jobs.lever.co <role family> <industry>`.
-   - Turn the result URLs into boards with `shortlist board <urls>`.
+   - Save every result's url and title, exactly as Firecrawl returned them, to one JSON file. The titles carry the real company names, like "Implementation Manager @ Rad AI", and the boards' own APIs often don't.
    - Skip job aggregator search. In testing, most of what it returned was off target.
 
 4. **Read VC portfolio boards** for the user's stages and industries.
    - Firms are grouped into Tier 1, 2 and 3. Use the user's list if they've set one. Otherwise use the default in `references/vc-tiers.md`, which they can edit.
-   - A lot of portfolio boards run on Getro or Consider. Read them with Firecrawl scrape and keep each posting's own ATS link.
+   - A lot of portfolio boards run on Getro or Consider. Read them with Firecrawl scrape and keep each posting's own ATS link and company name. Add them to the same JSON file as url and title pairs, writing the title as "<role> @ <company>".
    - Put the firm and tier in the Source column, like "Accel portfolio, Tier 1".
 
 5. **Fetch every new board,** merge it with step 2 and filter:
-   `shortlist filter --roles <file> --limit 5`.
+   `shortlist fetch --search <results file> --out <shortlist home>/search.json`, then
+   `shortlist filter --roles <shortlist home>/watch.json <shortlist home>/search.json --limit 5`.
+   - Company names come from the board when it has one, otherwise from the Firecrawl title, never from the URL.
    - The filter drops:
      - roles already in the tracker, and repeats within the feed
      - former employers
      - posts older than the user's limit
      - titles outside the user's role families
      - the wrong level, including people-manager roles
+     - roles whose top pay is under the user's salary floor. Roles with no salary posted stay, marked "no salary posted".
+     - on-site or hybrid roles outside the user's cities, or any non-remote role for a remote-only user. Remote and US-wide roles stay.
      - anything under the user's shot threshold
    - It keeps one role per company, whichever has the best shot.
    - If the user asks why something's missing, show them the dropped list.
@@ -38,7 +42,7 @@ The CLI is `python3 <plugin root>/bin/shortlist`, written as `shortlist` below. 
 6. **Show 3 to 5 roles,** three lines each:
    - title, company, location, salary and posted date
    - why it fits, in one sentence
-   - the biggest gap, in one sentence
+   - the biggest gap, in one sentence, including any `shot_notes` like a missing salary or a city preference
 
    Then add each one to the tracker as Prospect.
 

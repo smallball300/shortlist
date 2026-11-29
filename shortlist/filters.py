@@ -103,6 +103,67 @@ def shot(role: dict, facts: Facts, profile: dict, today: dt.date) -> tuple[int, 
     return max(0, score), why
 
 
+# ---- Pay and place ----
+
+MONEY_RE = re.compile(r"\$\s?(\d[\d,]*(?:\.\d+)?)\s*([kK])?\s*(?:[-\u2013\u2014]|to)\s*\$?\s?(\d[\d,]*(?:\.\d+)?)\s*([kK])?")
+PLACE_PREF_RE = re.compile(r"(?:preference for candidates|prefer(?:ence for)? candidates|candidates must (?:be )?(?:located|based|live) in|must (?:be located|reside|live) in)([^.\n]{3,120})", re.I)
+WIDE_PLACES = ("united states", "usa", "us", "u.s.", "anywhere", "north america", "remote")
+CITY_ALIASES = {"new york": ["nyc", "new york", "brooklyn", "manhattan"], "san francisco": ["sf", "san francisco", "bay area"],
+                "washington": ["dc", "d.c.", "washington"], "los angeles": ["la", "los angeles"]}
+
+
+def _amount(num: str, k: str | None) -> float:
+    v = float(num.replace(",", ""))
+    if k:
+        v *= 1000
+    if v < 1000:  # an hourly rate
+        v *= 2080
+    return v
+
+
+def salary_range(role: dict) -> tuple[float, float] | None:
+    """The first pay range in the salary field, else in the description. Base pay comes first."""
+    for text in (role.get("salary") or "", role.get("description") or ""):
+        m = MONEY_RE.search(text)
+        if m:
+            lo, hi = _amount(m.group(1), m.group(2) or m.group(4)), _amount(m.group(3), m.group(4))
+            return (min(lo, hi), max(lo, hi))
+    return None
+
+
+def _city_words(city: str) -> list[str]:
+    c = city.lower().split(",")[0].strip()
+    return CITY_ALIASES.get(c, [c])
+
+
+def _in_cities(text: str, cities: list[str]) -> bool:
+    low = text.lower()
+    return any(re.search(rf"\b{re.escape(w)}\b", low) for c in cities for w in _city_words(c))
+
+
+def place_check(role: dict, profile: dict) -> tuple[str | None, str | None]:
+    """(drop reason, gap note). Remote roles pass. On-site or hybrid roles must be in the user's cities."""
+    modes = [m.lower() for m in profile.get("work_mode", [])]
+    cities = profile.get("cities", [])
+    loc = role.get("location") or ""
+    wide = loc.strip().lower().rstrip(".") in WIDE_PLACES or loc.lower().startswith(("united states", "remote"))
+    drop = None
+    if not role.get("remote") and not wide:
+        if modes and set(modes) <= {"remote"}:
+            drop = f"not remote, in {loc}; you want remote only"
+        elif cities and loc and not _in_cities(loc, cities):
+            drop = f"in {loc}, outside your cities"
+    note = None
+    desc = role.get("description") or ""
+    m = next((x for x in PLACE_PREF_RE.finditer(desc)
+              if "roles listed as" not in desc[max(0, x.start() - 200):x.start()].lower()), None)
+    if m and not drop and (not cities or not _in_cities(m.group(1), cities)):
+        where = re.split(r",| and we | where | who ", m.group(1).strip(), maxsplit=1)[0].strip()
+        where = re.sub(r"^(?:based |located )?in ", "", where)
+        note = f"prefers candidates in {where[:80]}"
+    return drop, note
+
+
 def filter_roles(roles: list[dict], tracker_rows: list[dict], profile: dict, facts: Facts,
                  today: dt.date | None = None) -> dict:
     today = today or dt.date.today()
@@ -113,6 +174,7 @@ def filter_roles(roles: list[dict], tracker_rows: list[dict], profile: dict, fac
     max_age = int(profile.get("max_posting_age_days", 30))
     threshold = int(profile.get("shot_threshold", 50))
     families = [f.lower().split() for f in profile.get("role_families", []) if f.strip()]
+    floor = float(profile.get("salary_floor") or 0)
 
     kept, dropped = [], []
     for role in roles:
@@ -130,6 +192,12 @@ def filter_roles(roles: list[dict], tracker_rows: list[dict], profile: dict, fac
             reason = "outside your role families"
         elif PEOPLE_MANAGER.search(title) or any(re.search(rf"\b{re.escape(w)}\b", title.lower()) for w in excluded):
             reason = "wrong level for this search"
+        pay = salary_range(role)
+        place_drop, place_note = place_check(role, profile)
+        if not reason and floor and pay and pay[1] < floor:
+            reason = f"pays up to ${pay[1]:,.0f}, under your ${floor:,.0f} floor"
+        elif not reason and place_drop:
+            reason = place_drop
         if reason:
             dropped.append({**role, "dropped_because": reason})
             continue
@@ -138,7 +206,12 @@ def filter_roles(roles: list[dict], tracker_rows: list[dict], profile: dict, fac
             dropped.append({**role, "shot": s, "dropped_because": "low shot: " + "; ".join(why)})
             continue
         seen.add(key)
-        kept.append({**role, "shot": s, "shot_notes": why, "posted_unknown": posted is None})
+        if floor and not pay:
+            why = why + ["no salary posted"]
+        if place_note:
+            why = why + [place_note]
+        kept.append({**role, "shot": s, "shot_notes": why, "posted_unknown": posted is None,
+                     "salary_range": list(pay) if pay else None})
     kept.sort(key=lambda r: r.get("posted") or "", reverse=True)  # newest first...
     kept.sort(key=lambda r: -r["shot"])  # ...within each shot score
     best, companies = [], set()

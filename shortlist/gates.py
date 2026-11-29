@@ -39,7 +39,7 @@ COMMON = set(
     Q1 Q2 Q3 Q4 LinkedIn Google Email PS""".split()
 )
 
-NUM_RE = re.compile(r"(?<![\w.])\$?\d[\d,]*(?:\.\d+)?\s*(?:%|percent|[kKmM]\b|x\b)?")
+NUM_RE = re.compile(r"(?<![\w.])\$?\d[\d,]*(?:\.\d+)?[ \t]*(?:%|percent|[kKmM]\b|x\b)?")
 SENT_SPLIT = re.compile(r"(?<=[.!?])\s+(?=[A-Z\"'(])")
 WORD_RE = re.compile(r"[A-Za-z][A-Za-z0-9&'.-]*")
 
@@ -55,7 +55,8 @@ class Finding:
 
 
 def _norm_num(s: str) -> str:
-    s = s.lower().replace("$", "").replace(",", "").replace("percent", "%").replace(" ", "")
+    s = s.lower().replace("$", "").replace(",", "").replace("percent", "%")
+    s = re.sub(r"\s+", "", s)
     s = s.rstrip(".")
     if s.endswith("x"):
         s = s[:-1]

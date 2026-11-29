@@ -14,7 +14,7 @@ import os
 import sys
 from pathlib import Path
 
-from . import ats, filters, gates, tracker
+from . import ats, filters, gates, resume, tracker
 from .facts import load_facts, load_profile
 
 HOME = Path(os.environ.get("SHORTLIST_HOME", Path.home() / ".shortlist"))
@@ -50,6 +50,7 @@ def cmd_paths(a):
     _print({k: str(_p(v)) for k, v in {
         "home": "", "facts": "facts.md", "profile": "profile.json", "rules": "rules.md",
         "tracker_csv": "tracker.csv", "watchlist": "watchlist.csv", "taste": "taste.csv",
+        "resume": "resume.json", "resumes": "resumes", "postings": "postings",
     }.items()})
 
 
@@ -73,13 +74,26 @@ def cmd_years(a):
 
 
 def cmd_fetch(a):
-    boards = list(a.boards)
+    boards = [ats.board_from_url(b) or b if "://" in b else b for b in a.boards]
+    names: dict[str, str] = {}
+    if a.search:
+        found = ats.names_from_search(json.loads(Path(a.search).read_text(encoding="utf-8")))
+        names.update(found)
+        boards += list(found)
     if a.watchlist:
-        boards += [r["board"] for r in _read_csv(_p("watchlist.csv"), WATCH_COLS) if r["board"]]
+        for r in _read_csv(_p("watchlist.csv"), WATCH_COLS):
+            if r["board"]:
+                boards.append(r["board"])
+                if r["company"]:
+                    names.setdefault(r["board"], r["company"])
     roles, errors = [], {}
     for b in dict.fromkeys(boards):
         try:
-            roles += ats.fetch(b)
+            for role in ats.fetch(b):
+                # the board's own name wins; otherwise use the name Firecrawl or the watchlist gave
+                if role.pop("company_guessed", False) and names.get(b):
+                    role["company"] = names[b]
+                roles.append(role)
         except Exception as e:  # one bad board never sinks the run
             errors[b] = str(e)
     if a.out:
@@ -93,8 +107,56 @@ def cmd_board(a):
     _print({u: ats.board_from_url(u) for u in a.urls})
 
 
+def cmd_posting(a):
+    """Full text of one posting, read through the free ATS API, saved for the gate."""
+    board = ats.board_from_url(a.url)
+    if not board:
+        _print({"error": "not an Ashby, Greenhouse or Lever posting URL"})
+        return 1
+    job_id = a.url.rstrip("/").split("?")[0].rsplit("/", 1)[-1]
+    role = next((r for r in ats.fetch(board) if r["url"].rstrip("/") == a.url.rstrip("/").split("?")[0]
+                 or job_id in r["url"]), None)
+    if not role:
+        _print({"error": "posting not found on the board; it may be closed"})
+        return 1
+    if a.company:
+        role["company"] = a.company
+    role.pop("company_guessed", None)
+    text = f"{role['company']} | {role['title']}\n{role['location']}\n{role['salary']}\n\n{role['description']}\n"
+    out = Path(a.out) if a.out else _p("postings") / f"{ats.SAFE_NAME_RE.sub('-', role['company'] + ' ' + role['title']).strip('-').lower()}.txt"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text, encoding="utf-8")
+    _print({k: role[k] for k in ("company", "title", "location", "salary", "posted", "url")} | {"out": str(out)})
+
+
+def cmd_resume(a):
+    if a.action == "build":
+        if not a.out:
+            _print({"error": "build needs --out"})
+            return 1
+        spec = resume.load(a.file)
+        out = resume.build(spec, a.out)
+        pages = resume.estimate_pages(spec)
+        _print({"out": str(out), "est_pages": pages, "over_two_pages": pages > 2.0})
+        return 0
+    # check: structure against the base resume, then the gate on the tailored text
+    spec = resume.load(a.file)
+    base = resume.load(a.base or _p("resume.json"))
+    problems = resume.check_structure(base, spec)
+    facts = load_facts(a.facts or _p("facts.md"))
+    job = Path(a.job).read_text(encoding="utf-8") if a.job else ""
+    profile = load_profile(a.profile or _p("profile.json"))
+    found = gates.check(resume.text(spec), "resume", facts, job + "\n" + resume.known_text(base), profile)
+    hard = [f.as_dict() for f in found if f.hard]
+    ok = not problems and not hard
+    _print({"passed": ok, "structure": problems, "findings": [f.as_dict() for f in found],
+            "estimates_to_confirm": [e for e in facts.estimates if gates._numbers(e) & gates._numbers(resume.text(spec))],
+            "est_pages": resume.estimate_pages(spec), "xyz": resume.xyz_gaps(spec)})
+    return 0 if ok else 1
+
+
 def cmd_filter(a):
-    roles = json.loads(Path(a.roles).read_text(encoding="utf-8"))
+    roles = [r for f in a.roles for r in json.loads(Path(f).read_text(encoding="utf-8"))]
     rows = tracker.read_csv(a.tracker or _p("tracker.csv"))
     profile = load_profile(a.profile or _p("profile.json"))
     facts = load_facts(a.facts or _p("facts.md"))
@@ -178,6 +240,7 @@ def main(argv=None) -> int:
     f = sub.add_parser("fetch", help="read boards through the free ATS APIs")
     f.add_argument("boards", nargs="*")
     f.add_argument("--watchlist", action="store_true")
+    f.add_argument("--search", help="Firecrawl search results JSON; reads boards and real company names from it")
     f.add_argument("--out")
     f.set_defaults(fn=cmd_fetch)
 
@@ -185,8 +248,19 @@ def main(argv=None) -> int:
     b.add_argument("urls", nargs="+")
     b.set_defaults(fn=cmd_board)
 
+    po = sub.add_parser("posting", help="save one posting's full text for tailor and the gate")
+    po.add_argument("url"), po.add_argument("--out"), po.add_argument("--company", help="real company name, from the tracker")
+    po.set_defaults(fn=cmd_posting)
+
+    rs = sub.add_parser("resume", help="check a tailored resume against the base, or build the .docx")
+    rs.add_argument("action", choices=["check", "build"])
+    rs.add_argument("file", help="a resume.json")
+    rs.add_argument("--out"), rs.add_argument("--base"), rs.add_argument("--job")
+    rs.add_argument("--facts"), rs.add_argument("--profile")
+    rs.set_defaults(fn=cmd_resume)
+
     fl = sub.add_parser("filter", help="drop duplicates, old posts, former employers, wrong level, low shot")
-    fl.add_argument("--roles", required=True)
+    fl.add_argument("--roles", required=True, nargs="+", help="one or more fetch outputs")
     fl.add_argument("--tracker"), fl.add_argument("--profile"), fl.add_argument("--facts"), fl.add_argument("--today")
     fl.add_argument("--limit", type=int, default=5)
     fl.set_defaults(fn=cmd_filter)

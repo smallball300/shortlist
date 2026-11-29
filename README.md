@@ -6,7 +6,7 @@ Works with Codex, Claude Code, Cursor, Gemini CLI and GitHub Copilot.
 
 Shortlist started as one person's job search setup. The outreach that got replies was a short note to a named person, so a big part of Shortlist is finding that person and drafting the note.
 
-Give it your LinkedIn URL or your resume and it'll find roles that fit. For each one you approve, it builds a resume from facts you've confirmed, finds who's screening for the role and drafts a note to them. Everything lands in Notion, Google Sheets or a CSV, whichever you already use.
+Give it your LinkedIn URL or your resume and it'll find roles that fit. For each one you approve, it fine-tunes your own resume for that role and saves it as a Google Doc, finds who's screening for the role and drafts a note to them. Everything lands in Notion, Google Sheets or a CSV, whichever you already use.
 
 It won't fill out an application, submit one or send a message. That part's on you.
 
@@ -54,7 +54,7 @@ Say "set me up with Shortlist" and paste your LinkedIn URL or drop in your resum
 | --- | --- | --- |
 | setup | Reads your profile, works out your targets, creates the tracker | Confirm one screen |
 | find-roles | Finds new roles on Ashby, Greenhouse, Lever and VC portfolio boards and drops the ones you have no shot at | Approve the ones you want |
-| tailor | Builds a resume for an approved role from your confirmed facts | Check the estimates it lists, then apply |
+| tailor | Fine-tunes your resume for an approved role and saves it as a Google Doc in your Resumes folder, one subfolder per company | Check the estimates it lists, then apply |
 | reach-out | Finds the person who screens, verifies their email, drafts a note of 4 sentences or fewer | Send it |
 | answer | Answers a long application question with one true story | Paste it into the form |
 
@@ -67,13 +67,21 @@ Everything about you lives in `~/.shortlist/`, or in `$SHORTLIST_HOME` if you se
 | File | What's in it |
 | --- | --- |
 | `facts.md` | Every claim it's allowed to use, tagged as from your resume, told by you, or an estimate |
+| `resume.json` | Your base resume, copied once from the one you already have |
+| `resumes/` | Each tailored copy, plus the Word file it uploads |
 | `profile.json` | Your targets and filters |
 | `rules.md` | Corrections you've made, so they stick |
 | `tracker.csv` | Your roles, also used to catch duplicates |
 | `watchlist.csv` | Companies it's watching |
 | `taste.csv` | What you liked and skipped, and why |
 
-Shortlist only reads from your connectors. It keeps the snippets you confirm and never saves raw emails or transcripts.
+Shortlist writes to only two places: your tracker and your Resumes folder in Google Drive. Everything else it only reads. It keeps the snippets you confirm and never saves raw emails or transcripts.
+
+## Resumes
+
+Shortlist never writes a resume from scratch. At setup it copies the resume you already have. For each role it reorders your bullets, rewrites the ones it touches in Google's XYZ format of what you did, how much and how, swaps in better ones from your facts, and can switch a title to another true title you've listed. It can't add a job or change a company, date, location or your contact details, and a check stops it if it tries.
+
+Every resume comes out in the Harvard layout: centered name and contact, bold underlined section headings, bold company with the location on the right, and italic title with the dates on the right.
 
 ## Quality checks
 

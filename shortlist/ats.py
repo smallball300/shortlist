@@ -19,6 +19,7 @@ URLS = {
     "greenhouse": "https://boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true",
     "lever": "https://api.lever.co/v0/postings/{slug}?mode=json",
 }
+SAFE_NAME_RE = re.compile(r"[^A-Za-z0-9]+")
 SLUG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$")
 BOARD_URL_RE = re.compile(
     r"(?:jobs\.ashbyhq\.com/(?P<ashby>[^/?#]+))|(?:(?:job-)?boards(?:\.eu)?\.greenhouse\.io/(?P<gh>[^/?#]+))|(?:jobs\.lever\.co/(?P<lever>[^/?#]+))"
@@ -37,6 +38,40 @@ def board_from_url(url: str) -> str | None:
     if m.group("lever"):
         return f"lever:{m.group('lever')}"
     return None
+
+
+def _guess(slug: str) -> str:
+    return slug.replace("-", " ").title()
+
+
+def company_from_title(title: str) -> str | None:
+    """The company name in a search result title, the way each ATS writes it.
+
+    Ashby: "Implementation Manager @ Rad AI"
+    Greenhouse: "Job Application for Implementation Manager at Rad AI"
+    Lever: "Rad AI - Implementation Manager"
+    """
+    t = (title or "").strip()
+    if " @ " in t:
+        return t.rsplit(" @ ", 1)[1].strip() or None
+    if t.lower().startswith("job application for ") and " at " in t:
+        return t.rsplit(" at ", 1)[1].strip() or None
+    if " - " in t:
+        return t.split(" - ", 1)[0].strip() or None
+    return None
+
+
+def names_from_search(results) -> dict[str, str]:
+    """Map each board to its real company name, from Firecrawl search results."""
+    if isinstance(results, dict):
+        results = (results.get("data") or results).get("web", [])
+    names = {}
+    for r in results or []:
+        board = board_from_url(r.get("url", ""))
+        name = company_from_title(r.get("title", ""))
+        if board and name and board not in names:
+            names[board] = name
+    return names
 
 
 def _strip_html(s: str) -> str:
@@ -63,7 +98,7 @@ def parse_ashby(data: dict, slug: str) -> list[dict]:
             continue
         comp = (j.get("compensation") or {}).get("compensationTierSummary")
         out.append({
-            "company": data.get("organizationName") or slug.replace("-", " ").title(), "title": (j.get("title") or "").strip(),
+            "company": data.get("organizationName") or _guess(slug), "company_guessed": not data.get("organizationName"), "title": (j.get("title") or "").strip(),
             "location": j.get("location", ""), "remote": bool(j.get("isRemote")),
             "posted": _iso(j.get("publishedAt")), "url": j.get("jobUrl", ""),
             "salary": comp or "", "description": j.get("descriptionPlain") or _strip_html(j.get("descriptionHtml", "")),
@@ -77,7 +112,7 @@ def parse_greenhouse(data: dict, slug: str) -> list[dict]:
     for j in data.get("jobs", []):
         loc = (j.get("location") or {}).get("name", "")
         out.append({
-            "company": j.get("company_name") or slug.replace("-", " ").title(), "title": (j.get("title") or "").strip(),
+            "company": j.get("company_name") or _guess(slug), "company_guessed": not j.get("company_name"), "title": (j.get("title") or "").strip(),
             "location": loc, "remote": "remote" in loc.lower(),
             "posted": _iso(j.get("first_published") or j.get("updated_at")), "url": j.get("absolute_url", ""),
             "salary": "", "description": _strip_html(j.get("content", "")),
@@ -95,7 +130,7 @@ def parse_lever(data: list, slug: str) -> list[dict]:
         )
         sal = j.get("salaryRange") or {}
         out.append({
-            "company": slug.replace("-", " ").title(), "title": (j.get("text") or "").strip(), "location": cat.get("location", ""),
+            "company": _guess(slug), "company_guessed": True, "title": (j.get("text") or "").strip(), "location": cat.get("location", ""),
             "remote": (j.get("workplaceType") == "remote") or "remote" in cat.get("location", "").lower(),
             "posted": _iso(j.get("createdAt")), "url": j.get("hostedUrl", ""),
             "salary": f"{sal.get('min')}-{sal.get('max')} {sal.get('currency', '')}".strip() if sal else "",

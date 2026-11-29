@@ -96,3 +96,50 @@ class Filter(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PayAndPlaceTests(unittest.TestCase):
+    def setUp(self):
+        from shortlist import facts
+        self.facts = facts.parse_facts("# Facts\n## Experience\n- [R] Northwind | Implementation Lead | 2021-03 to 2025-08\n- [R] Led 14 go-lives.\n")
+        self.profile = {"role_families": ["implementation"], "salary_floor": 120000,
+                        "work_mode": ["remote", "hybrid"], "cities": ["New York"]}
+
+    def role(self, **kw):
+        base = {"company": "Acme", "title": "Implementation Manager", "posted": "2026-11-20", "url": kw.get("company", "a"),
+                "salary": "", "remote": True, "location": "Remote", "description": ""}
+        return {**base, **kw}
+
+    def run_filter(self, roles):
+        import datetime as dt
+        from shortlist import filters
+        return filters.filter_roles(roles, [], self.profile, self.facts, dt.date(2026, 11, 29))
+
+    def test_salary(self):
+        from shortlist import filters
+        self.assertEqual(filters.salary_range({"salary": "$100K – $130K • Offers Equity • $15K – $20K Commission"}), (100000, 130000))
+        self.assertEqual(filters.salary_range({"salary": "", "description": "Pay: $95,000 - $110,000 a year"}), (95000, 110000))
+        self.assertEqual(filters.salary_range({"salary": "$55 - $65 per hour"}), (55 * 2080, 65 * 2080))
+        res = self.run_filter([self.role(company="Low", salary="$95K – $110K"),
+                               self.role(company="Ok", salary="$100K – $150K"),
+                               self.role(company="Unknown")])
+        kept = {r["company"]: r for r in res["kept"]}
+        self.assertEqual(set(kept), {"Ok", "Unknown"})
+        self.assertIn("no salary posted", kept["Unknown"]["shot_notes"])
+        self.assertIn("under your $120,000 floor", [r for r in res["dropped"] if r["company"] == "Low"][0]["dropped_because"])
+
+    def test_place(self):
+        res = self.run_filter([
+            self.role(company="SF", remote=False, location="San Francisco - Onsite"),
+            self.role(company="NYC", remote=False, location="New York City, NY"),
+            self.role(company="US", remote=False, location="United States"),
+            self.role(company="Pref", description="We have a strong preference for candidates based in North Carolina or Texas."),
+        ])
+        kept = {r["company"]: r for r in res["kept"]}
+        self.assertEqual(set(kept), {"NYC", "US", "Pref"})
+        self.assertTrue(any("North Carolina" in n for n in kept["Pref"]["shot_notes"]))
+
+    def test_remote_only_user(self):
+        self.profile["work_mode"] = ["remote"]
+        res = self.run_filter([self.role(company="NYC", remote=False, location="New York City, NY")])
+        self.assertEqual(res["kept"], [])

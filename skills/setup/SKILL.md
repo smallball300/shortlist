@@ -22,6 +22,7 @@ The CLI is `python3 <plugin root>/bin/shortlist`, and the plugin root is two fol
 
    ```
    # Facts
+   Name: First Last
    ## Experience
    - [R] Company | Title | 2021-03 to 2024-06
    - [R] One bullet, copied as written, numbers included.
@@ -29,7 +30,9 @@ The CLI is `python3 <plugin root>/bin/shortlist`, and the plugin root is two fol
    Tools, certifications, schools, products
    ```
 
-   Tag each bullet `[R]` if it came from the resume or LinkedIn, `[U]` if the user told you, or `[E]` if it's your estimate. Copy, don't improve. Never add a number, name or claim that isn't in the source.
+   Put the user's name on the `Name:` line so the gate knows it. Tag each bullet `[R]` if it came from the resume or LinkedIn, `[U]` if the user told you, or `[E]` if it's your estimate. Copy, don't improve. Never add a number, name or claim that isn't in the source.
+
+   Then save the **base resume** as `resume.json` in the format at the top of `<plugin root>/shortlist/resume.py`. Copy the user's current resume exactly: same jobs, titles, dates, locations, bullets, section order, contact lines and education. Tailoring only ever fine-tunes this copy, so don't rewrite anything here. If the user gave only a LinkedIn URL, build it from the profile and show it on the confirm screen so they can fix it once. Every resume comes out in the Harvard layout: centered name and contact, bold underlined section headings, bold company with the location on the right, italic title with the dates on the right.
 
 4. **Work out the profile** (`profile.json`) from the facts and any connector that's already on: Claude memory or project notes, email, calendar, a note taker, an existing tracker. Don't ask the user to connect anything new.
 
@@ -51,6 +54,7 @@ The CLI is `python3 <plugin root>/bin/shortlist`, and the plugin root is two fol
    - In Notion, create a database with the `notion` properties and a board view by Status.
    - In Google Sheets, create a sheet with `sheets_header` as a frozen header row, `sheets_validation` as dropdowns, and filters on.
    - If they already have a tracker, import its rows with `shortlist tracker upsert` so those roles never come up again.
+   - If Google Drive is connected, create a "Resumes" folder in it, or reuse one with that name, and save its ID in `profile.json` as `resume_folder_id`. Don't ask, just tell them it's there.
 
 7. **Run find-roles right away.** The first thing the user sees after confirming should be 3 to 5 roles.
 
@@ -65,6 +69,6 @@ These wait until a step needs them:
 
 ## Rules
 
-- Read from connectors and never write to them. Firecrawl is the only one that's required.
+- Only write to the tracker and the Resumes folder. Read everything else. Firecrawl is the only connector that's required.
 - Never store raw emails or transcripts. Keep only the snippets the user confirms, each with a pointer to where it came from.
 - If something will end up in front of an employer, ask instead of guessing.
