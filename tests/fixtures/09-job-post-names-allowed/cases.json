@@ -1,0 +1,14 @@
+[
+  {
+    "kind": "note",
+    "text": "Hi Sid,\nI applied for the Solutions Consultant role at Oakline. Selling into systems like Mayo Clinic is what I did at Juniper Labs, where I ran 60 technical demos a quarter. Open to a short call?\n-Ren",
+    "fails": []
+  },
+  {
+    "kind": "note",
+    "text": "Hi Sid,\nI applied for the Solutions Consultant role at Oakline. I ran demos for Cleveland Clinic. Open to a short call?\n-Ren",
+    "fails": [
+      "fact.name"
+    ]
+  }
+]

@@ -1,0 +1,8 @@
+{
+  "name": "shortlist",
+  "version": "0.1.0",
+  "description": "Find the few roles worth your time, tailor a truthful resume, draft a short note to the person who screens, and track it all in Notion or Google Sheets. Never submits anything.",
+  "author": { "name": "Shortlist contributors" },
+  "license": "MIT",
+  "keywords": ["job-search", "resume", "agent-skills"]
+}

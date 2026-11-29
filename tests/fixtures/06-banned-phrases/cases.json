@@ -1,0 +1,14 @@
+[
+  {
+    "kind": "note",
+    "text": "Hi Mo,\nI hope this email finds you well. I applied for the Business Operations Associate role at Ledgerly. Open to a quick call?\n-Kim",
+    "fails": [
+      "style.banned_phrase"
+    ]
+  },
+  {
+    "kind": "answer",
+    "text": "At Pinecrest Bank I mapped 3 loan processes and cut approval time by 25%.",
+    "fails": []
+  }
+]

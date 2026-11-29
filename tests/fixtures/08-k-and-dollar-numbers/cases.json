@@ -1,0 +1,19 @@
+[
+  {
+    "kind": "resume",
+    "text": "Recovered $1.2M in failed payments and supported a $40K monthly tooling budget.",
+    "fails": []
+  },
+  {
+    "kind": "resume",
+    "text": "Recovered $2M in failed payments.",
+    "fails": [
+      "fact.number"
+    ]
+  },
+  {
+    "kind": "resume",
+    "text": "Supported a 40,000 dollar monthly budget.",
+    "fails": []
+  }
+]

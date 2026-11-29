@@ -1,0 +1,12 @@
+{
+  "name": "shortlist",
+  "interface": { "displayName": "Shortlist" },
+  "plugins": [
+    {
+      "name": "shortlist",
+      "source": { "source": "local", "path": "./" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_USE" },
+      "category": "Productivity"
+    }
+  ]
+}

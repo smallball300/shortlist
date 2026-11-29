@@ -1,0 +1,10 @@
+[
+  {
+    "kind": "resume",
+    "text": "Owned staffing, inventory, and compliance, and cut prescription wait times from 40 minutes to 15.",
+    "fails": [],
+    "warns": [
+      "style.triad"
+    ]
+  }
+]

@@ -1,0 +1,21 @@
+[
+  {
+    "kind": "note",
+    "text": "Hi Lee,\nI just applied for the Program Manager role at Arbor Care. At Cedar Health I ran the rollout of a care management program to 8 primary care practices. Open to a quick chat?\n-Jo",
+    "fails": []
+  },
+  {
+    "kind": "note",
+    "text": "Hi Lee,\nI just applied for the Program Manager role. I'm also building Tidepool on the side. Open to a quick chat?\n-Jo",
+    "fails": [
+      "disclosure.never_mention"
+    ]
+  },
+  {
+    "kind": "answer",
+    "text": "This answer was written by AI from my notes at Cedar Health.",
+    "fails": [
+      "disclosure.self_mention"
+    ]
+  }
+]

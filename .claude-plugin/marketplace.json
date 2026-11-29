@@ -1,0 +1,11 @@
+{
+  "name": "shortlist",
+  "owner": { "name": "Shortlist contributors" },
+  "plugins": [
+    {
+      "name": "shortlist",
+      "source": "./",
+      "description": "A selective job search: fit, truthful resumes, a note to the decider, one tracker."
+    }
+  ]
+}

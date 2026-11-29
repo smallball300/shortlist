@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.DS_Store
+# user data never lives in the repo
+.shortlist/
+*.local.*

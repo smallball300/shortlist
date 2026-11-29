@@ -1,0 +1,19 @@
+[
+  {
+    "kind": "resume",
+    "text": "Managed 45 mid-market accounts with 96% gross retention, tracked in Gainsight.",
+    "fails": []
+  },
+  {
+    "kind": "resume",
+    "text": "Managed 45 mid-market accounts (mostly fintech and logistics) with 96% gross retention.",
+    "fails": [
+      "style.parentheses"
+    ]
+  },
+  {
+    "kind": "resume",
+    "text": "Raised NPS (NPS) scores across 45 accounts.",
+    "fails": []
+  }
+]

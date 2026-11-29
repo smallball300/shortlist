@@ -1,0 +1,22 @@
+[
+  {
+    "kind": "resume",
+    "text": "Ran a 12-person dispatch team covering 3 regions and cut late deliveries from 9% to 4%.",
+    "fails": []
+  },
+  {
+    "kind": "resume",
+    "text": "Spearheaded a robust dispatch overhaul \u2014 cutting late deliveries from 9% to 4%.",
+    "fails": [
+      "style.banned_word",
+      "style.dash"
+    ]
+  },
+  {
+    "kind": "answer",
+    "text": "It's not just about speed, but about trust. I cut late deliveries from 9% to 4%.",
+    "fails": [
+      "style.not_x_but_y"
+    ]
+  }
+]

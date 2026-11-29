@@ -1,0 +1,24 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "shortlist",
+  "version": "0.1.0",
+  "description": "Find the few roles worth your time, tailor a truthful resume, draft a short note to the person who screens, and track it all in Notion or Google Sheets. Never submits anything.",
+  "author": { "name": "Shortlist contributors" },
+  "license": "MIT",
+  "keywords": ["job-search", "resume", "agent-skills", "careers"],
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/setup/SKILL.md",
+      "interface": {
+        "displayName": "Shortlist",
+        "shortDescription": "A selective job search: fit, truthful resumes, a note to the decider, one tracker.",
+        "developerName": "Shortlist contributors",
+        "category": "Productivity",
+        "defaultPrompt": [
+          "Set up Shortlist from my LinkedIn profile.",
+          "Find me 5 new roles that fit."
+        ]
+      }
+    }
+  }
+}

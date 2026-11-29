@@ -1,0 +1,21 @@
+[
+  {
+    "kind": "note",
+    "text": "Hi Dana,\nI applied for the Implementation Manager role at Brightpath today. I led 14 clinic go-lives at Northwind Clinics and cut average launch time from 10 weeks to 6. Would you be open to a short call next week?\n-Sam",
+    "fails": []
+  },
+  {
+    "kind": "resume",
+    "text": "Led 22 clinic go-lives, cutting launch time from 10 weeks to 6.",
+    "fails": [
+      "fact.number"
+    ]
+  },
+  {
+    "kind": "resume",
+    "text": "Led 14 clinic go-lives for Kaiser, cutting launch time from 10 weeks to 6.",
+    "fails": [
+      "fact.name"
+    ]
+  }
+]

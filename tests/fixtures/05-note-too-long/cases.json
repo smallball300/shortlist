@@ -1,0 +1,14 @@
+[
+  {
+    "kind": "note",
+    "text": "Hi Ari,\nI applied for the Analytics Engineer role at Mesa. I built the weekly revenue dashboard used by 30 managers at Quarry Analytics. Happy to share how I set up the dbt models. Would a short call work?\n-Pat",
+    "fails": []
+  },
+  {
+    "kind": "note",
+    "text": "Hi Ari,\nI applied today. I built a dashboard. It used dbt. It served 30 managers. It ran weekly. Would a call work?\n-Pat",
+    "fails": [
+      "length.note"
+    ]
+  }
+]
