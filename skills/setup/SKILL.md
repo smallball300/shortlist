@@ -35,16 +35,13 @@ The CLI is `python3 <plugin root>/bin/shortlist`, and the plugin root is two fol
    Then save the **base resume** as `resume.json` in the format at the top of `<plugin root>/shortlist/resume.py`. Copy the user's current resume exactly: same jobs, titles, dates, locations, bullets, section order, contact lines and education. Tailoring only ever fine-tunes this copy, so don't rewrite anything here. If the user gave only a LinkedIn URL, build it from the profile and show it on the confirm screen so they can fix it once. Every resume comes out in the Harvard layout: centered name and contact, bold underlined section headings, bold company with the location on the right, italic title with the dates on the right.
 
 4. **Work out the profile** (`profile.json`) from the facts and any connector that's already on: Claude memory or project notes, email, calendar, a note taker, an existing tracker. Don't ask the user to connect anything new.
-
-   ```json
-   {"role_families": [], "min_years": 0, "max_years": 6, "excluded_title_words": ["director","vp","head of","chief","principal"],
-    "former_employers": [], "never_mention": [], "max_posting_age_days": 30, "shot_threshold": 50,
-    "work_mode": [], "cities": [], "salary_floor": null, "industries": [], "stages": [], "tracker": "csv"}
-   ```
-
+   - `shortlist profile schema` lists every setting, its default and what it does. Don't copy defaults into `profile.json`. Write only what you worked out or the user chose, so later default changes still reach them.
+   - `shortlist profile derive` works out level, whether they manage people, and their country and city from `facts.md` and `resume.json`, with a reason for each. Show those reasons on the confirm screen.
    - Role families are what they've done, plus 1 or 2 nearby families marked as suggestions.
-   - Stage and size match where they've worked.
+   - Industries are where they've worked. List the words a posting in that industry would use, synonyms included, since the filter matches on them.
+   - Stages match where they've worked.
    - Former employers are every company in the facts file.
+   - Run `shortlist profile validate` once it's written.
 
 5. **Show one confirm screen.** List what you worked out as short lines, with pickers where your tool has them. Don't turn it into open questions. The user fixes anything in one reply. Only ask these two, and only if nothing answered them already:
    - work mode, meaning remote, hybrid or on-site, and which cities

@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, asdict
 
+from . import config
 from .facts import Facts
 
 # Words a careful writer almost never uses; they read as machine-written.
@@ -139,12 +140,12 @@ def check(text: str, kind: str, facts: Facts, job_text: str = "", profile: dict 
     # 4. Length caps.
     if kind == "note":
         n = len(sentences(text))
-        cap = int(profile.get("note_max_sentences", 4))
+        cap = int(config.get(profile, "note_max_sentences"))
         if n > cap:
             out.append(Finding("length.note", True, f"{n} sentences; notes are {cap} or fewer"))
     if kind == "answer":
         n = len(WORD_RE.findall(text))
-        cap = int(profile.get("answer_max_words", 180))
+        cap = int(config.get(profile, "answer_max_words"))
         if n > cap:
             out.append(Finding("length.answer", True, f"{n} words; answers are {cap} or fewer"))
 

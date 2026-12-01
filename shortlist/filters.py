@@ -10,6 +10,7 @@ from __future__ import annotations
 import datetime as dt
 import re
 
+from . import config, derive
 from .facts import Facts
 
 LEVEL_WORDS = r"\b(senior|sr\.?|staff|lead|principal|junior|jr\.?|associate|i{1,3}|iv)\b"
@@ -167,12 +168,13 @@ def place_check(role: dict, profile: dict) -> tuple[str | None, str | None]:
 def filter_roles(roles: list[dict], tracker_rows: list[dict], profile: dict, facts: Facts,
                  today: dt.date | None = None) -> dict:
     today = today or dt.date.today()
+    profile = derive.effective(profile, facts, today)
     seen = {(norm_company(r.get("Company", "")), title_family(r.get("Role", ""))) for r in tracker_rows}
     seen_urls = {r.get("Link") for r in tracker_rows if r.get("Link")}
     former = {norm_company(c) for c in profile.get("former_employers", [])}
     excluded = [w.lower() for w in profile.get("excluded_title_words", [])]
-    max_age = int(profile.get("max_posting_age_days", 30))
-    threshold = int(profile.get("shot_threshold", 50))
+    max_age = int(config.get(profile, "max_posting_age_days"))
+    threshold = int(config.get(profile, "shot_threshold"))
     families = [f.lower().split() for f in profile.get("role_families", []) if f.strip()]
     floor = float(profile.get("salary_floor") or 0)
 

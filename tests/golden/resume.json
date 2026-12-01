@@ -1,0 +1,15 @@
+{
+  "name": "Sam Rivera",
+  "contact": ["Denver, CO", "sam@example.com", "linkedin.com/in/samrivera"],
+  "headline": "",
+  "sections": [
+    {"title": "EXPERIENCE", "entries": [
+      {"org": "Northwind", "location": "Denver, CO", "title": "Operations Lead", "title_options": [],
+       "dates": "Mar 2021 - Aug 2025",
+       "bullets": ["Cut average launch time from 10 weeks to 6 across 14 go-lives by building one intake checklist.",
+                   "Trained about 300 staff per site on scheduling and intake workflows."]}]},
+    {"title": "EDUCATION", "entries": [
+      {"org": "State University", "location": "Boulder, CO", "title": "B.S. Economics", "dates": "2019", "bullets": []}]},
+    {"title": "SKILLS", "lines": ["Tools: Salesforce, SQL"]}
+  ]
+}

@@ -14,8 +14,8 @@ import os
 import sys
 from pathlib import Path
 
-from . import ats, filters, gates, resume, tracker
-from .facts import load_facts, load_profile
+from . import ats, config, derive, filters, gates, resume, tracker
+from .facts import load_facts
 
 HOME = Path(os.environ.get("SHORTLIST_HOME", Path.home() / ".shortlist"))
 WATCH_COLS = ["company", "board", "source", "related_to", "added"]
@@ -46,6 +46,12 @@ def _write_csv(path: Path, cols: list[str], rows: list[dict]) -> None:
         w.writerows({c: tracker.cell_safe(r.get(c, "")) for c in cols} for r in rows)
 
 
+def _profile(a) -> dict:
+    """The resolved profile plus the user's rules.md additions."""
+    prof = config.load_profile(getattr(a, "profile", None) or _p("profile.json"))
+    return config.with_rules(prof, config.load_rules(_p("rules.md")))
+
+
 def cmd_paths(a):
     _print({k: str(_p(v)) for k, v in {
         "home": "", "facts": "facts.md", "profile": "profile.json", "rules": "rules.md",
@@ -57,7 +63,7 @@ def cmd_paths(a):
 def cmd_gate(a):
     facts = load_facts(a.facts or _p("facts.md"))
     job = Path(a.job).read_text(encoding="utf-8") if a.job else ""
-    profile = load_profile(a.profile or _p("profile.json"))
+    profile = _profile(a)
     text = Path(a.file).read_text(encoding="utf-8") if a.file != "-" else sys.stdin.read()
     found = gates.check(text, a.kind, facts, job, profile)
     ok = gates.passed(found)
@@ -145,7 +151,7 @@ def cmd_resume(a):
     problems = resume.check_structure(base, spec)
     facts = load_facts(a.facts or _p("facts.md"))
     job = Path(a.job).read_text(encoding="utf-8") if a.job else ""
-    profile = load_profile(a.profile or _p("profile.json"))
+    profile = _profile(a)
     found = gates.check(resume.text(spec), "resume", facts, job + "\n" + resume.known_text(base), profile)
     hard = [f.as_dict() for f in found if f.hard]
     ok = not problems and not hard
@@ -158,14 +164,34 @@ def cmd_resume(a):
 def cmd_filter(a):
     roles = [r for f in a.roles for r in json.loads(Path(f).read_text(encoding="utf-8"))]
     rows = tracker.read_csv(a.tracker or _p("tracker.csv"))
-    profile = load_profile(a.profile or _p("profile.json"))
+    profile = _profile(a)
     facts = load_facts(a.facts or _p("facts.md"))
     today = dt.date.fromisoformat(a.today) if a.today else None
     res = filters.filter_roles(roles, rows, profile, facts, today)
     for r in res["kept"] + res["dropped"]:
         r.pop("description", None)
-    res["kept"] = res["kept"][: a.limit]
+    res["kept"] = res["kept"][: a.limit or int(config.get(profile, "roles_per_run"))]
     _print(res)
+
+
+def cmd_profile(a):
+    if a.action == "schema":
+        _print({"schema_version": config.SCHEMA_VERSION, "settings": config.schema_table()})
+        return 0
+    if a.action == "derive":
+        facts = load_facts(a.facts or _p("facts.md"))
+        rpath = Path(a.resume) if a.resume else _p("resume.json")
+        spec = resume.load(rpath) if rpath.exists() else None
+        _print(derive.derive(facts, spec))
+        return 0
+    path = Path(a.profile) if a.profile else _p("profile.json")
+    raw = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    if a.action == "validate":
+        problems = config.validate(raw)
+        _print({"ok": not problems, "problems": problems, "profile": str(path)})
+        return 0 if not problems else 1
+    _print(config.load_profile(path, warn=None))
+    return 0
 
 
 def cmd_tracker(a):
@@ -262,8 +288,13 @@ def main(argv=None) -> int:
     fl = sub.add_parser("filter", help="drop duplicates, old posts, former employers, wrong level, low shot")
     fl.add_argument("--roles", required=True, nargs="+", help="one or more fetch outputs")
     fl.add_argument("--tracker"), fl.add_argument("--profile"), fl.add_argument("--facts"), fl.add_argument("--today")
-    fl.add_argument("--limit", type=int, default=5)
+    fl.add_argument("--limit", type=int, help="overrides the roles_per_run setting")
     fl.set_defaults(fn=cmd_filter)
+
+    pf = sub.add_parser("profile", help="the settings schema, or the current user's resolved settings")
+    pf.add_argument("action", choices=["schema", "show", "validate", "derive"])
+    pf.add_argument("--profile"), pf.add_argument("--facts"), pf.add_argument("--resume")
+    pf.set_defaults(fn=cmd_profile)
 
     t = sub.add_parser("tracker")
     t.add_argument("action", choices=["schema", "notion", "sheets", "upsert"])
