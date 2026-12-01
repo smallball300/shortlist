@@ -14,8 +14,8 @@ import os
 import sys
 from pathlib import Path
 
-from . import ats, filters, gates, resume, tracker
-from .facts import load_facts, load_profile
+from . import ats, config, derive, filters, gates, resume, tracker
+from .facts import load_facts
 
 HOME = Path(os.environ.get("SHORTLIST_HOME", Path.home() / ".shortlist"))
 WATCH_COLS = ["company", "board", "source", "related_to", "added"]
@@ -46,6 +46,12 @@ def _write_csv(path: Path, cols: list[str], rows: list[dict]) -> None:
         w.writerows({c: tracker.cell_safe(r.get(c, "")) for c in cols} for r in rows)
 
 
+def _profile(a) -> dict:
+    """The resolved profile plus the user's rules.md additions."""
+    prof = config.load_profile(getattr(a, "profile", None) or _p("profile.json"))
+    return config.with_rules(prof, config.load_rules(_p("rules.md")))
+
+
 def cmd_paths(a):
     _print({k: str(_p(v)) for k, v in {
         "home": "", "facts": "facts.md", "profile": "profile.json", "rules": "rules.md",
@@ -57,7 +63,7 @@ def cmd_paths(a):
 def cmd_gate(a):
     facts = load_facts(a.facts or _p("facts.md"))
     job = Path(a.job).read_text(encoding="utf-8") if a.job else ""
-    profile = load_profile(a.profile or _p("profile.json"))
+    profile = _profile(a)
     text = Path(a.file).read_text(encoding="utf-8") if a.file != "-" else sys.stdin.read()
     found = gates.check(text, a.kind, facts, job, profile)
     ok = gates.passed(found)
@@ -107,11 +113,32 @@ def cmd_board(a):
     _print({u: ats.board_from_url(u) for u in a.urls})
 
 
+def cmd_ats(a):
+    if a.action == "list":
+        _print(ats.listing())
+    else:
+        _print({c: ats.guess_boards(c, a.only) for c in a.companies})
+
+
+def cmd_nudge(a):
+    """Whether to show a one-time reminder today. Records that it was shown."""
+    path = _p("state.json")
+    state = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    today = (a.today or dt.date.today().isoformat())
+    key = f"nudge_{a.what}"
+    show = state.get(key) != today
+    if show and not a.peek:
+        state[key] = today
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(state, indent=2), encoding="utf-8")
+    _print({"show": show})
+
+
 def cmd_posting(a):
     """Full text of one posting, read through the free ATS API, saved for the gate."""
     board = ats.board_from_url(a.url)
     if not board:
-        _print({"error": "not an Ashby, Greenhouse or Lever posting URL"})
+        _print({"error": f"not a {', '.join(ats.NAMES)} posting URL"})
         return 1
     job_id = a.url.rstrip("/").split("?")[0].rsplit("/", 1)[-1]
     role = next((r for r in ats.fetch(board) if r["url"].rstrip("/") == a.url.rstrip("/").split("?")[0]
@@ -135,9 +162,11 @@ def cmd_resume(a):
             _print({"error": "build needs --out"})
             return 1
         spec = resume.load(a.file)
-        out = resume.build(spec, a.out)
+        style = config.get(_profile(a), "resume")
+        out = resume.build(spec, a.out, style)
         pages = resume.estimate_pages(spec)
-        _print({"out": str(out), "est_pages": pages, "over_two_pages": pages > 2.0})
+        _print({"out": str(out), "est_pages": pages, "max_pages": style["max_pages"],
+                "over_max_pages": pages > float(style["max_pages"])})
         return 0
     # check: structure against the base resume, then the gate on the tailored text
     spec = resume.load(a.file)
@@ -145,27 +174,48 @@ def cmd_resume(a):
     problems = resume.check_structure(base, spec)
     facts = load_facts(a.facts or _p("facts.md"))
     job = Path(a.job).read_text(encoding="utf-8") if a.job else ""
-    profile = load_profile(a.profile or _p("profile.json"))
+    profile = _profile(a)
     found = gates.check(resume.text(spec), "resume", facts, job + "\n" + resume.known_text(base), profile)
     hard = [f.as_dict() for f in found if f.hard]
     ok = not problems and not hard
     _print({"passed": ok, "structure": problems, "findings": [f.as_dict() for f in found],
             "estimates_to_confirm": [e for e in facts.estimates if gates._numbers(e) & gates._numbers(resume.text(spec))],
-            "est_pages": resume.estimate_pages(spec), "xyz": resume.xyz_gaps(spec)})
+            "est_pages": resume.estimate_pages(spec), "max_pages": config.get(profile, "resume")["max_pages"],
+            "xyz": resume.xyz_gaps(spec)})
     return 0 if ok else 1
 
 
 def cmd_filter(a):
     roles = [r for f in a.roles for r in json.loads(Path(f).read_text(encoding="utf-8"))]
     rows = tracker.read_csv(a.tracker or _p("tracker.csv"))
-    profile = load_profile(a.profile or _p("profile.json"))
+    profile = _profile(a)
     facts = load_facts(a.facts or _p("facts.md"))
     today = dt.date.fromisoformat(a.today) if a.today else None
     res = filters.filter_roles(roles, rows, profile, facts, today)
     for r in res["kept"] + res["dropped"]:
         r.pop("description", None)
-    res["kept"] = res["kept"][: a.limit]
+    res["kept"] = res["kept"][: a.limit or int(config.get(profile, "roles_per_run"))]
     _print(res)
+
+
+def cmd_profile(a):
+    if a.action == "schema":
+        _print({"schema_version": config.SCHEMA_VERSION, "settings": config.schema_table()})
+        return 0
+    if a.action == "derive":
+        facts = load_facts(a.facts or _p("facts.md"))
+        rpath = Path(a.resume) if a.resume else _p("resume.json")
+        spec = resume.load(rpath) if rpath.exists() else None
+        _print(derive.derive(facts, spec))
+        return 0
+    path = Path(a.profile) if a.profile else _p("profile.json")
+    raw = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    if a.action == "validate":
+        problems = config.validate(raw)
+        _print({"ok": not problems, "problems": problems, "profile": str(path)})
+        return 0 if not problems else 1
+    _print(config.load_profile(path, warn=None))
+    return 0
 
 
 def cmd_tracker(a):
@@ -225,7 +275,7 @@ def main(argv=None) -> int:
 
     g = sub.add_parser("gate", help="run the quality gates on a draft")
     g.add_argument("file", help="draft file, or - for stdin")
-    g.add_argument("--kind", choices=["resume", "note", "answer"], required=True)
+    g.add_argument("--kind", choices=["resume", "note", "answer", "why_us"], required=True)
     g.add_argument("--facts"), g.add_argument("--job"), g.add_argument("--profile")
     g.set_defaults(fn=cmd_gate)
 
@@ -240,13 +290,25 @@ def main(argv=None) -> int:
     f = sub.add_parser("fetch", help="read boards through the free ATS APIs")
     f.add_argument("boards", nargs="*")
     f.add_argument("--watchlist", action="store_true")
-    f.add_argument("--search", help="Firecrawl search results JSON; reads boards and real company names from it")
+    f.add_argument("--search", help="web search results JSON (Firecrawl or built-in); reads boards and real company names from it")
     f.add_argument("--out")
     f.set_defaults(fn=cmd_fetch)
 
     b = sub.add_parser("board", help="turn posting URLs into ats:slug")
     b.add_argument("urls", nargs="+")
     b.set_defaults(fn=cmd_board)
+
+    at = sub.add_parser("ats", help="the supported job boards, or likely boards for a company name")
+    at.add_argument("action", choices=["list", "guess"])
+    at.add_argument("companies", nargs="*")
+    at.add_argument("--only", choices=list(ats.REGISTRY), help="guess for one job board only")
+    at.set_defaults(fn=cmd_ats)
+
+    nu = sub.add_parser("nudge", help="whether to show a reminder today; shows each one at most once a day")
+    nu.add_argument("what", choices=["firecrawl"])
+    nu.add_argument("--peek", action="store_true", help="check without recording")
+    nu.add_argument("--today")
+    nu.set_defaults(fn=cmd_nudge)
 
     po = sub.add_parser("posting", help="save one posting's full text for tailor and the gate")
     po.add_argument("url"), po.add_argument("--out"), po.add_argument("--company", help="real company name, from the tracker")
@@ -262,8 +324,13 @@ def main(argv=None) -> int:
     fl = sub.add_parser("filter", help="drop duplicates, old posts, former employers, wrong level, low shot")
     fl.add_argument("--roles", required=True, nargs="+", help="one or more fetch outputs")
     fl.add_argument("--tracker"), fl.add_argument("--profile"), fl.add_argument("--facts"), fl.add_argument("--today")
-    fl.add_argument("--limit", type=int, default=5)
+    fl.add_argument("--limit", type=int, help="overrides the roles_per_run setting")
     fl.set_defaults(fn=cmd_filter)
+
+    pf = sub.add_parser("profile", help="the settings schema, or the current user's resolved settings")
+    pf.add_argument("action", choices=["schema", "show", "validate", "derive"])
+    pf.add_argument("--profile"), pf.add_argument("--facts"), pf.add_argument("--resume")
+    pf.set_defaults(fn=cmd_profile)
 
     t = sub.add_parser("tracker")
     t.add_argument("action", choices=["schema", "notion", "sheets", "upsert"])

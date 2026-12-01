@@ -6,7 +6,7 @@ facts.md is the only place claims come from. Each bullet carries a tag:
   allowed to use (tools, certifications, schools) that may not appear in a bullet.
 
 A role header looks like:
-  - [R] Acme Health | Implementation Lead | 2021-03 to 2024-06
+  - [R] Acme | Operations Lead | 2021-03 to 2024-06
 """
 
 from __future__ import annotations
@@ -86,26 +86,5 @@ def load_facts(path: str | Path, today: dt.date | None = None) -> Facts:
     return parse_facts(Path(path).read_text(encoding="utf-8"), today)
 
 
-DEFAULT_PROFILE = {
-    "role_families": [],
-    "min_years": 0,
-    "max_years": 99,
-    "excluded_title_words": ["director", "vice president", "vp", "head of", "chief", "principal"],
-    "former_employers": [],
-    "never_mention": [],
-    "max_posting_age_days": 30,
-    "shot_threshold": 50,
-    "work_mode": [],
-    "cities": [],
-    "salary_floor": None,
-    "tracker": "csv",
-    "note_max_sentences": 4,
-    "answer_max_words": 180,
-}
-
-
-def load_profile(path: str | Path | None) -> dict:
-    prof = dict(DEFAULT_PROFILE)
-    if path and Path(path).exists():
-        prof.update(json.loads(Path(path).read_text(encoding="utf-8")))
-    return prof
+# Profile settings live in config.py. Kept here so older imports still work.
+from .config import load_profile  # noqa: E402,F401

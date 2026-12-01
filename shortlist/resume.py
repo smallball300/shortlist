@@ -1,5 +1,8 @@
 """The user's resume as data, built into a Harvard-style .docx. Stdlib only.
 
+Font, body size and page cap come from the `resume` setting in the profile.
+Margins and the line math are layout constants.
+
 Setup copies the user's existing resume into resume.json once. Tailoring copies
 that file and fine-tunes it; `check` makes sure the tailored copy kept the base
 resume's structure. `build` writes the .docx, which Google Drive converts to a
@@ -55,13 +58,24 @@ PACKAGE_RELS = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
 </Relationships>"""
 
-STYLES = (
-    f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles {W_NS}>'
-    f'<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="{FONT}" w:hAnsi="{FONT}" w:eastAsia="{FONT}" w:cs="{FONT}"/>'
-    f'<w:sz w:val="{BODY_HALF_PTS}"/></w:rPr></w:rPrDefault>'
-    '<w:pPrDefault><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault>'
-    '</w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>'
-)
+def styles_xml(font: str = FONT, body_half_pts: int = BODY_HALF_PTS) -> str:
+    f = escape(font, {'"': "&quot;"})
+    return (
+        f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles {W_NS}>'
+        f'<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="{f}" w:hAnsi="{f}" w:eastAsia="{f}" w:cs="{f}"/>'
+        f'<w:sz w:val="{body_half_pts}"/></w:rPr></w:rPrDefault>'
+        '<w:pPrDefault><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault>'
+        '</w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>'
+    )
+
+
+STYLES = styles_xml()
+
+
+def _half_pts(style: dict | None) -> tuple[int, int]:
+    """(body, name) sizes in half points. The name is one point bigger than the body."""
+    body = int(round(float((style or {}).get("body_pt", BODY_HALF_PTS / 2)) * 2))
+    return body, body + 2
 
 
 class Doc:
@@ -122,10 +136,10 @@ def _bullet(text: str, keep_next: bool) -> str:
     return _para(_run("●\t" + text), keep_next=keep_next, tabs=[("left", 720)], ind=(720, 360))
 
 
-def to_document_xml(spec: dict) -> tuple[str, list[str]]:
+def to_document_xml(spec: dict, style: dict | None = None) -> tuple[str, list[str]]:
     doc = Doc()
     b = doc.body
-    b.append(_para(_run(spec["name"], bold=True, size=NAME_HALF_PTS), align="center"))
+    b.append(_para(_run(spec["name"], bold=True, size=_half_pts(style)[1]), align="center"))
     for item in spec.get("contact", []):
         b.append(_para(_contact_run(doc, item), align="center"))
     if spec.get("headline"):
@@ -169,16 +183,17 @@ def estimate_pages(spec: dict) -> float:
     return round(lines / LINES_PER_PAGE, 2)
 
 
-def build(spec: dict, out: str | Path) -> Path:
+def build(spec: dict, out: str | Path, style: dict | None = None) -> Path:
+    """style is the profile's `resume` setting: font, body_pt, max_pages."""
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    xml, links = to_document_xml(spec)
+    xml, links = to_document_xml(spec, style)
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("[Content_Types].xml", CONTENT_TYPES)
         z.writestr("_rels/.rels", PACKAGE_RELS)
         z.writestr("word/_rels/document.xml.rels", _doc_rels(links))
         z.writestr("word/document.xml", xml)
-        z.writestr("word/styles.xml", STYLES)
+        z.writestr("word/styles.xml", styles_xml((style or {}).get("font", FONT), _half_pts(style)[0]))
     return out
 
 

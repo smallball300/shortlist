@@ -1,8 +1,10 @@
 """Read job boards through the free public ATS APIs. No key needed.
 
-A board is written as "<ats>:<slug>", for example "ashby:acme",
-"greenhouse:acme" or "lever:acme". Discovering which boards exist is done by
-the find-roles skill through Firecrawl search; this module only reads them.
+A board is written as "<ats>:<slug>", for example "ashby:acme".
+REGISTRY is the one list of supported job boards; the tracker, the CLI and the
+skills (through `shortlist ats list`) all read it. Discovering which boards
+exist is done by the find-roles skill through web search; this module only
+reads them.
 """
 
 from __future__ import annotations
@@ -11,16 +13,14 @@ import datetime as dt
 import html
 import json
 import re
+import urllib.parse
 import urllib.request
 
-UA = {"User-Agent": "shortlist-job-search/0.1 (+https://github.com/topics/agent-skills)"}
-URLS = {
-    "ashby": "https://api.ashbyhq.com/posting-api/job-board/{slug}?includeCompensation=true",
-    "greenhouse": "https://boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true",
-    "lever": "https://api.lever.co/v0/postings/{slug}?mode=json",
-}
+from . import __version__
+
+UA = {"User-Agent": f"shortlist-job-search/{__version__} (+https://github.com/topics/agent-skills)"}
 SAFE_NAME_RE = re.compile(r"[^A-Za-z0-9]+")
-SLUG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$")
+SLUG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._-]{0,99}$")  # Ashby allows spaces, like "Hippocratic AI"
 BOARD_URL_RE = re.compile(
     r"(?:jobs\.ashbyhq\.com/(?P<ashby>[^/?#]+))|(?:(?:job-)?boards(?:\.eu)?\.greenhouse\.io/(?P<gh>[^/?#]+))|(?:jobs\.lever\.co/(?P<lever>[^/?#]+))"
 )
@@ -29,14 +29,17 @@ BOARD_URL_RE = re.compile(
 def board_from_url(url: str) -> str | None:
     """Turn any posting or board URL into "<ats>:<slug>"."""
     m = BOARD_URL_RE.search(url or "")
-    if not m or not SLUG_RE.match(next(g for g in m.groups() if g)):
+    if not m:
+        return None
+    slug = urllib.parse.unquote(next(g for g in m.groups() if g))
+    if not SLUG_RE.match(slug) or slug != slug.strip():
         return None
     if m.group("ashby"):
-        return f"ashby:{m.group('ashby')}"
-    if m.group("gh") and m.group("gh") not in {"embed"}:
-        return f"greenhouse:{m.group('gh')}"
+        return f"ashby:{slug}"
+    if m.group("gh") and slug not in {"embed"}:
+        return f"greenhouse:{slug}"
     if m.group("lever"):
-        return f"lever:{m.group('lever')}"
+        return f"lever:{slug}"
     return None
 
 
@@ -47,9 +50,9 @@ def _guess(slug: str) -> str:
 def company_from_title(title: str) -> str | None:
     """The company name in a search result title, the way each ATS writes it.
 
-    Ashby: "Implementation Manager @ Rad AI"
-    Greenhouse: "Job Application for Implementation Manager at Rad AI"
-    Lever: "Rad AI - Implementation Manager"
+    Ashby: "Operations Lead @ Acme Robotics"
+    Greenhouse: "Job Application for Operations Lead at Acme Robotics"
+    Lever: "Acme Robotics - Operations Lead"
     """
     t = (title or "").strip()
     if " @ " in t:
@@ -140,14 +143,41 @@ def parse_lever(data: list, slug: str) -> list[dict]:
     return out
 
 
-PARSERS = {"ashby": parse_ashby, "greenhouse": parse_greenhouse, "lever": parse_lever}
+# The supported job boards. Add a board here and everything else picks it up.
+REGISTRY = {
+    "ashby": {"name": "Ashby", "site": "jobs.ashbyhq.com", "parser": parse_ashby,
+              "api": "https://api.ashbyhq.com/posting-api/job-board/{slug}?includeCompensation=true"},
+    "greenhouse": {"name": "Greenhouse", "site": "job-boards.greenhouse.io", "parser": parse_greenhouse,
+                   "api": "https://boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true"},
+    "lever": {"name": "Lever", "site": "jobs.lever.co", "parser": parse_lever,
+              "api": "https://api.lever.co/v0/postings/{slug}?mode=json"},
+}
+URLS = {k: v["api"] for k, v in REGISTRY.items()}
+PARSERS = {k: v["parser"] for k, v in REGISTRY.items()}
+NAMES = [v["name"] for v in REGISTRY.values()]
+
+
+def listing() -> list[dict]:
+    return [{"id": k, "name": v["name"], "search_site": v["site"]} for k, v in REGISTRY.items()]
+
+
+def guess_boards(company: str, only: str | None = None) -> list[str]:
+    """Likely board ids for a company name, for checking boards that search can't find."""
+    words = re.sub(r"[^a-z0-9 ]", " ", (company or "").lower()).split()
+    if not words:
+        return []
+    raw = " ".join((company or "").split())
+    slugs = dict.fromkeys(["".join(words), "-".join(words), words[0], raw] +
+                          (["".join(words[:-1])] if len(words) > 1 else []))
+    kinds = [only] if only else list(REGISTRY)
+    return [f"{k}:{s}" for k in kinds for s in slugs if s and SLUG_RE.match(s)]
 
 
 def fetch(board: str, timeout: int = 20) -> list[dict]:
     kind, _, slug = board.partition(":")
     if kind not in URLS or not SLUG_RE.match(slug):
-        raise ValueError(f"bad board '{board}'; use ashby:, greenhouse: or lever: plus a plain slug")
-    req = urllib.request.Request(URLS[kind].format(slug=slug), headers=UA)
+        raise ValueError(f"bad board '{board}'; use {', '.join(k + ':' for k in REGISTRY)} plus a plain slug")
+    req = urllib.request.Request(URLS[kind].format(slug=urllib.parse.quote(slug)), headers=UA)
     with urllib.request.urlopen(req, timeout=timeout) as r:
         data = json.load(r)
     return PARSERS[kind](data, slug)

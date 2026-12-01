@@ -15,6 +15,8 @@ class Ats(unittest.TestCase):
         self.assertEqual(ats.board_from_url("https://boards.greenhouse.io/acme"), "greenhouse:acme")
         self.assertEqual(ats.board_from_url("https://jobs.lever.co/acme/abc"), "lever:acme")
         self.assertIsNone(ats.board_from_url("https://example.com/careers"))
+        self.assertEqual(ats.board_from_url("https://jobs.ashbyhq.com/Hippocratic%20AI/32a71060"), "ashby:Hippocratic AI")
+        self.assertIn("ashby:Hippocratic AI", ats.guess_boards("Hippocratic AI", "ashby"))
 
     def test_parsers(self):
         a = ats.parse_ashby({"organizationName": "Acme", "jobs": [{"title": "Implementation Manager",
