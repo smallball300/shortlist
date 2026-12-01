@@ -12,33 +12,7 @@ from dataclasses import dataclass, asdict
 from . import config
 from .facts import Facts
 
-# Words a careful writer almost never uses; they read as machine-written.
-BANNED_WORDS = [
-    "delve", "leverage", "leveraged", "leveraging", "robust", "seamless", "seamlessly",
-    "pivotal", "tapestry", "testament", "showcase", "showcasing", "spearhead",
-    "spearheaded", "synergy", "synergies", "game-changer", "game-changing",
-    "cutting-edge", "passionate", "utilize", "utilized", "meticulous", "holistic",
-    "landscape", "realm", "embark", "unwavering", "thrilled", "excited to apply",
-]
-BANNED_PHRASES = [
-    "i hope this email finds you", "i hope this finds you", "i am writing to express",
-    "i'm writing to express", "i would be a great fit", "i believe i would be",
-    "please do not hesitate", "let me know if you have any questions",
-    "at the end of the day", "in today's", "it's worth noting",
-]
-# Never let output admit how it was made.
-SELF_MENTION = [
-    r"\bshortlist plugin\b", r"\bai[- ]generated\b", r"\bgenerated (by|with) ai\b",
-    r"\bwritten (by|with) (an )?ai\b", r"\bas an ai\b", r"\bmy ai (assistant|agent)\b",
-]
-# Capitalised words that are never a claim.
-COMMON = set(
-    """I I'm I'd I've I'll A An The And But Or If So We You He She They It This That These Those My Our Your
-    Hi Hello Dear Thanks Thank Best Regards Cheers Monday Tuesday Wednesday Thursday Friday Saturday Sunday
-    January February March April May June July August September October November December
-    US USA UK EU AI ML API SaaS B2B B2C CEO CTO COO CFO CMO VP HR PM KPI KPIs OKR OKRs EHR EMR RN MD
-    Q1 Q2 Q3 Q4 LinkedIn Google Email PS""".split()
-)
+from .rules import BANNED_PHRASES, BANNED_WORDS, COMMON, SELF_MENTION  # noqa: F401
 
 NUM_RE = re.compile(r"(?<![\w.])\$?\d[\d,]*(?:\.\d+)?[ \t]*(?:%|percent|[kKmM]\b|x\b)?")
 SENT_SPLIT = re.compile(r"(?<=[.!?])\s+(?=[A-Z\"'(])")
@@ -89,7 +63,7 @@ def _is_signoff(line: str) -> bool:
 
 
 def check(text: str, kind: str, facts: Facts, job_text: str = "", profile: dict | None = None) -> list[Finding]:
-    """kind is one of: resume, note, answer."""
+    """kind is one of: resume, note, answer, why_us."""
     profile = profile or {}
     out: list[Finding] = []
     low = text.lower()
@@ -117,7 +91,7 @@ def check(text: str, kind: str, facts: Facts, job_text: str = "", profile: dict 
     for w in BANNED_WORDS:
         if re.search(rf"\b{re.escape(w)}\b", low):
             out.append(Finding("style.banned_word", True, f"uses '{w}'"))
-    for p in BANNED_PHRASES:
+    for p in BANNED_PHRASES + [x.lower() for x in profile.get("extra_banned_phrases", [])]:
         if p in low:
             out.append(Finding("style.banned_phrase", True, f"uses '{p}'"))
     for m in re.finditer(r"\(([^)]*)\)", text):
@@ -143,7 +117,12 @@ def check(text: str, kind: str, facts: Facts, job_text: str = "", profile: dict 
         cap = int(config.get(profile, "note_max_sentences"))
         if n > cap:
             out.append(Finding("length.note", True, f"{n} sentences; notes are {cap} or fewer"))
-    if kind == "answer":
+    if kind == "why_us":
+        n = len(sentences(text))
+        cap = int(config.get(profile, "why_us_max_sentences"))
+        if n > cap:
+            out.append(Finding("length.why_us", True, f"{n} sentences; 'why us' answers are {cap} or fewer"))
+    if kind in ("answer", "why_us"):
         n = len(WORD_RE.findall(text))
         cap = int(config.get(profile, "answer_max_words"))
         if n > cap:

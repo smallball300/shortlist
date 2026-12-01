@@ -113,11 +113,18 @@ def cmd_board(a):
     _print({u: ats.board_from_url(u) for u in a.urls})
 
 
+def cmd_ats(a):
+    if a.action == "list":
+        _print(ats.listing())
+    else:
+        _print({c: ats.guess_boards(c) for c in a.companies})
+
+
 def cmd_posting(a):
     """Full text of one posting, read through the free ATS API, saved for the gate."""
     board = ats.board_from_url(a.url)
     if not board:
-        _print({"error": "not an Ashby, Greenhouse or Lever posting URL"})
+        _print({"error": f"not a {', '.join(ats.NAMES)} posting URL"})
         return 1
     job_id = a.url.rstrip("/").split("?")[0].rsplit("/", 1)[-1]
     role = next((r for r in ats.fetch(board) if r["url"].rstrip("/") == a.url.rstrip("/").split("?")[0]
@@ -141,9 +148,11 @@ def cmd_resume(a):
             _print({"error": "build needs --out"})
             return 1
         spec = resume.load(a.file)
-        out = resume.build(spec, a.out)
+        style = config.get(_profile(a), "resume")
+        out = resume.build(spec, a.out, style)
         pages = resume.estimate_pages(spec)
-        _print({"out": str(out), "est_pages": pages, "over_two_pages": pages > 2.0})
+        _print({"out": str(out), "est_pages": pages, "max_pages": style["max_pages"],
+                "over_max_pages": pages > float(style["max_pages"])})
         return 0
     # check: structure against the base resume, then the gate on the tailored text
     spec = resume.load(a.file)
@@ -157,7 +166,8 @@ def cmd_resume(a):
     ok = not problems and not hard
     _print({"passed": ok, "structure": problems, "findings": [f.as_dict() for f in found],
             "estimates_to_confirm": [e for e in facts.estimates if gates._numbers(e) & gates._numbers(resume.text(spec))],
-            "est_pages": resume.estimate_pages(spec), "xyz": resume.xyz_gaps(spec)})
+            "est_pages": resume.estimate_pages(spec), "max_pages": config.get(profile, "resume")["max_pages"],
+            "xyz": resume.xyz_gaps(spec)})
     return 0 if ok else 1
 
 
@@ -251,7 +261,7 @@ def main(argv=None) -> int:
 
     g = sub.add_parser("gate", help="run the quality gates on a draft")
     g.add_argument("file", help="draft file, or - for stdin")
-    g.add_argument("--kind", choices=["resume", "note", "answer"], required=True)
+    g.add_argument("--kind", choices=["resume", "note", "answer", "why_us"], required=True)
     g.add_argument("--facts"), g.add_argument("--job"), g.add_argument("--profile")
     g.set_defaults(fn=cmd_gate)
 
@@ -266,13 +276,18 @@ def main(argv=None) -> int:
     f = sub.add_parser("fetch", help="read boards through the free ATS APIs")
     f.add_argument("boards", nargs="*")
     f.add_argument("--watchlist", action="store_true")
-    f.add_argument("--search", help="Firecrawl search results JSON; reads boards and real company names from it")
+    f.add_argument("--search", help="web search results JSON (Firecrawl or built-in); reads boards and real company names from it")
     f.add_argument("--out")
     f.set_defaults(fn=cmd_fetch)
 
     b = sub.add_parser("board", help="turn posting URLs into ats:slug")
     b.add_argument("urls", nargs="+")
     b.set_defaults(fn=cmd_board)
+
+    at = sub.add_parser("ats", help="the supported job boards, or likely boards for a company name")
+    at.add_argument("action", choices=["list", "guess"])
+    at.add_argument("companies", nargs="*")
+    at.set_defaults(fn=cmd_ats)
 
     po = sub.add_parser("posting", help="save one posting's full text for tailor and the gate")
     po.add_argument("url"), po.add_argument("--out"), po.add_argument("--company", help="real company name, from the tracker")

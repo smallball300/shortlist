@@ -13,7 +13,9 @@ from pathlib import Path
 
 STATUS = ["Prospect", "Approved", "Applied", "Interviewing", "Offer", "Rejected", "Passed"]
 STAGE = ["Pre-seed", "Seed", "Series A", "Series B", "Later"]
-ATS = ["Ashby", "Greenhouse", "Lever", "Email", "Other"]
+from .ats import NAMES as _ATS_NAMES  # noqa: E402
+
+ATS = _ATS_NAMES + ["Email", "Other"]
 
 # (column, type, options). type is one of title, text, select, date, url, email.
 COLUMNS = [
