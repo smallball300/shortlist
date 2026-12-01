@@ -53,7 +53,7 @@ The CLI is `python3 <plugin root>/bin/shortlist`, and the plugin root is two fol
    - If they already have a tracker, import its rows with `shortlist tracker upsert` so those roles never come up again.
    - If Google Drive is connected, create a "Resumes" folder in it, or reuse one with that name, and save its ID in `profile.json` as `resume_folder_id`. Don't ask, just tell them it's there.
 
-7. **Run find-roles right away.** The first thing the user sees after confirming should be 3 to 5 roles.
+7. **Run find-roles right away.** The first thing the user sees after confirming should be their first roles, as many as the `roles_per_run` setting allows.
 
 ## Later, not now
 

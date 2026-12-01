@@ -37,7 +37,7 @@ LEGAL_SUFFIXES = r"\b(inc|incorporated|llc|ltd|limited|corp|corporation|co|compa
 
 
 def norm_company(name: str) -> str:
-    """Lowercase, legal suffixes dropped. Words like Health or AI stay: they tell companies apart."""
+    """Lowercase, legal suffixes dropped. Industry words like Robotics or AI stay: they tell companies apart."""
     raw = " ".join(re.sub(r"[^a-z0-9 ]", " ", (name or "").lower()).split())
     n = re.sub(r"^the\b", " ", raw)
     n = " ".join(re.sub(LEGAL_SUFFIXES, " ", n).split())

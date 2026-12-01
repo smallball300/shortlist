@@ -14,6 +14,7 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m unittest discover -s tests -t . -v
+      - run: python tools/skilllint.py
   leaks:
     runs-on: ubuntu-latest
     steps:

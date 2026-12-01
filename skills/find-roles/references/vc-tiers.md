@@ -6,6 +6,10 @@ Tier 1: Andreessen Horowitz, Sequoia Capital, Benchmark, Accel, Founders Fund, L
 
 Tier 2: First Round Capital, Bessemer Venture Partners, Khosla Ventures, GV, Insight Partners, Thrive Capital, Redpoint Ventures, Felicis, NEA, Y Combinator
 
-Tier 3: industry specialists and strong seed funds the user picks. In healthcare, for example: Oak HC/FT, Define Ventures, Flare Capital, 7wireVentures, Optum Ventures
+Tier 3: industry specialists and strong seed funds for the user's `industries` setting. Search "<industry> venture capital firms" to find them. A few examples by industry:
+- Healthcare: Oak HC/FT, Define Ventures, Flare Capital, 7wireVentures
+- Fintech: Ribbit Capital, QED Investors, Nyca Partners
+- Climate: Lowercarbon Capital, Energize Ventures, Congruent Ventures
+- Developer tools and infrastructure: Boldstart Ventures, Heavybit, Amplify Partners
 
 To find a firm's portfolio board, search "<firm> portfolio jobs" with Firecrawl. A lot of these boards run on Getro or Consider. Read the board with Firecrawl scrape and keep each posting's own ATS link.

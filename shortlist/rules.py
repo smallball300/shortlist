@@ -33,7 +33,7 @@ COMMON = set(
     US USA UK EU AI ML API SaaS B2B B2C CEO CTO COO CFO CMO VP HR PM KPI KPIs OKR OKRs
     Q1 Q2 Q3 Q4 LinkedIn Google Email PS""".split()
 )
-# Domain terms (EHR, HIPAA, ICD-10 and the like) are not listed here. They come
+# Domain acronyms from the user's field are not listed here. They come
 # from the Terms section of the user's own facts.md.
 
 # Settings beyond these product rules live in config.PROFILE_SCHEMA.

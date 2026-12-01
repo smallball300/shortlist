@@ -9,13 +9,13 @@ The CLI is `python3 <plugin root>/bin/shortlist`, written as `shortlist` below. 
 
 ## Steps
 
-1. **Pick the person who decides.** At a company under about 50 people, that's the founder or the lead of the function the role reports to. At a bigger company, it's the hiring manager if the posting names one, otherwise the team's recruiter. Use Firecrawl search on the company site, team page, press and LinkedIn results, and say where you found them.
+1. **Pick the person who decides.** At a company smaller than the `founder_contact_under` setting, that's the founder or the lead of the function the role reports to. At a bigger company, it's the hiring manager if the posting names one, otherwise the team's recruiter. Use Firecrawl search on the company site, team page, press and LinkedIn results, and say where you found them.
 
 2. **Find the email** with the lookup the user picked the first time this skill ran: an email-finder tool they've connected, Hunter's free tier, or none.
    - Verify the address. If the domain accepts any address, mark it "unconfirmed".
    - With no lookup, give the person's LinkedIn URL and draft the note for LinkedIn instead.
 
-3. **Draft the note** in the user's voice, using a sent email or a note they've edited as the sample. Keep it to 4 sentences max, covering:
+3. **Draft the note** in the user's voice, using a sent email or a note they've edited as the sample. Keep it within the `note_max_sentences` setting, covering:
    - why this company, specific to what it does
    - one fact from `facts.md` that matches the role's main need
    - that they applied, plus one easy ask

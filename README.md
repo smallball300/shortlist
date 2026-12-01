@@ -46,7 +46,7 @@ Connect the Firecrawl MCP server with your key.
 
 ## First run
 
-Say "set me up with Shortlist" and paste your LinkedIn URL or drop in your resume. You'll get one screen showing what it figured out: target roles, company stage, location and so on. Fix anything in one reply. It only asks about work mode and salary if it couldn't work them out. Then you get your first 3 to 5 roles.
+Say "set me up with Shortlist" and paste your LinkedIn URL or drop in your resume. You'll get one screen showing what it figured out: target roles, company stage, location and so on. Fix anything in one reply. It only asks about work mode and salary if it couldn't work them out. Then you get your first roles, 5 by default (the `roles_per_run` setting).
 
 ## What it does
 
@@ -55,10 +55,10 @@ Say "set me up with Shortlist" and paste your LinkedIn URL or drop in your resum
 | setup | Reads your profile, works out your targets, creates the tracker | Confirm one screen |
 | find-roles | Finds new roles on Ashby, Greenhouse, Lever and VC portfolio boards and drops the ones you have no shot at | Approve the ones you want |
 | tailor | Fine-tunes your resume for an approved role and saves it as a Google Doc in your Resumes folder, one subfolder per company | Check the estimates it lists, then apply |
-| reach-out | Finds the person who screens, verifies their email, drafts a note of 4 sentences or fewer | Send it |
+| reach-out | Finds the person who screens, verifies their email, drafts a short note (4 sentences by default, `note_max_sentences`) | Send it |
 | answer | Answers a long application question with one true story | Paste it into the form |
 
-It also learns in the background. It keeps a watchlist of companies you liked and finds their competitors and lookalikes. Every 2 weeks it looks at what you liked and skipped and changes at most 3 search settings. You'll see each change and how to undo it.
+It also learns in the background. It keeps a watchlist of companies you liked and finds their competitors and lookalikes. Every 2 weeks by default (`taste_review_days`) it looks at what you liked and skipped and changes up to 3 search settings (`taste_max_changes`). You'll see each change and how to undo it.
 
 ## Your data
 
@@ -69,8 +69,8 @@ Everything about you lives in `~/.shortlist/`, or in `$SHORTLIST_HOME` if you se
 | `facts.md` | Every claim it's allowed to use, tagged as from your resume, told by you, or an estimate |
 | `resume.json` | Your base resume, copied once from the one you already have |
 | `resumes/` | Each tailored copy, plus the Word file it uploads |
-| `profile.json` | Your targets and filters |
-| `rules.md` | Corrections you've made, so they stick |
+| `profile.json` | Your targets and filters. Only what differs from the defaults. `shortlist profile schema` lists every setting |
+| `rules.md` | Corrections you've made, so they stick. Bullets under `## Banned phrases` and `## Never mention` are enforced by the checks |
 | `tracker.csv` | Your roles, also used to catch duplicates |
 | `watchlist.csv` | Companies it's watching |
 | `taste.csv` | What you liked and skipped, and why |
@@ -81,7 +81,7 @@ Shortlist writes to only two places: your tracker and your Resumes folder in Goo
 
 Shortlist never writes a resume from scratch. At setup it copies the resume you already have. For each role it reorders your bullets, rewrites the ones it touches in Google's XYZ format of what you did, how much and how, swaps in better ones from your facts, and can switch a title to another true title you've listed. It can't add a job or change a company, date, location or your contact details, and a check stops it if it tries.
 
-Every resume comes out in the Harvard layout: centered name and contact, bold underlined section headings, bold company with the location on the right, and italic title with the dates on the right.
+Every resume comes out in the Harvard layout: centered name and contact, bold underlined section headings, bold company with the location on the right, and italic title with the dates on the right. Font, size and page cap come from the `resume` setting (Times New Roman, 10pt, 2 pages by default).
 
 ## Quality checks
 
@@ -90,7 +90,7 @@ You don't see a resume, note or answer until it passes these:
 - Every number and name traces back to your facts file or the job post.
 - No em dashes, no stock AI phrases, and no parentheses except around acronyms.
 - Nothing from your never-mention list, and nothing that says AI wrote it.
-- Notes are 4 sentences or fewer.
+- Notes, answers and why-us answers stay under their length settings (`note_max_sentences`, `answer_max_words`, `why_us_max_sentences`).
 
 To run them yourself:
 
