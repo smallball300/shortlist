@@ -16,7 +16,7 @@ This skill never writes a resume from scratch. It starts from the user's base re
 
 ## Steps
 
-1. **Read the full posting.** For a link on a supported job board (`shortlist ats list`), run `shortlist posting <url> --company "<company as in the tracker>"`. It saves the text and prints where. For anything else, use Firecrawl scrape. List the requirements that matter most, no more than the `key_requirements` setting.
+1. **Read the full posting.** For a link on a supported job board (`shortlist ats list`), run `shortlist posting <url> --company "<company as in the tracker>"`. It saves the text and prints where. For anything else, use Firecrawl scrape, or your own fetch tool if Firecrawl isn't connected. List the requirements that matter most, no more than the `key_requirements` setting.
 
 2. **Copy the base resume** to `<resumes>/<Company>/resume.json`.
 

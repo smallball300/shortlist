@@ -117,7 +117,21 @@ def cmd_ats(a):
     if a.action == "list":
         _print(ats.listing())
     else:
-        _print({c: ats.guess_boards(c) for c in a.companies})
+        _print({c: ats.guess_boards(c, a.only) for c in a.companies})
+
+
+def cmd_nudge(a):
+    """Whether to show a one-time reminder today. Records that it was shown."""
+    path = _p("state.json")
+    state = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    today = (a.today or dt.date.today().isoformat())
+    key = f"nudge_{a.what}"
+    show = state.get(key) != today
+    if show and not a.peek:
+        state[key] = today
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(state, indent=2), encoding="utf-8")
+    _print({"show": show})
 
 
 def cmd_posting(a):
@@ -287,7 +301,14 @@ def main(argv=None) -> int:
     at = sub.add_parser("ats", help="the supported job boards, or likely boards for a company name")
     at.add_argument("action", choices=["list", "guess"])
     at.add_argument("companies", nargs="*")
+    at.add_argument("--only", choices=list(ats.REGISTRY), help="guess for one job board only")
     at.set_defaults(fn=cmd_ats)
+
+    nu = sub.add_parser("nudge", help="whether to show a reminder today; shows each one at most once a day")
+    nu.add_argument("what", choices=["firecrawl"])
+    nu.add_argument("--peek", action="store_true", help="check without recording")
+    nu.add_argument("--today")
+    nu.set_defaults(fn=cmd_nudge)
 
     po = sub.add_parser("posting", help="save one posting's full text for tailor and the gate")
     po.add_argument("url"), po.add_argument("--out"), po.add_argument("--company", help="real company name, from the tracker")

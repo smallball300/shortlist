@@ -12,4 +12,4 @@ Tier 3: industry specialists and strong seed funds for the user's `industries` s
 - Climate: Lowercarbon Capital, Energize Ventures, Congruent Ventures
 - Developer tools and infrastructure: Boldstart Ventures, Heavybit, Amplify Partners
 
-To find a firm's portfolio board, search "<firm> portfolio jobs" with Firecrawl. A lot of these boards run on Getro or Consider. Read the board with Firecrawl scrape and keep each posting's own ATS link.
+To find a firm's portfolio board, search "<firm> portfolio jobs". A lot of these boards run on Getro or Consider. Read the board with Firecrawl scrape, or your own fetch tool without Firecrawl, and keep each posting's own ATS link.

@@ -16,7 +16,7 @@ The CLI is `python3 <plugin root>/bin/shortlist`, and the plugin root is two fol
    - For a resume, read the PDF or DOCX.
    - If you get both, use both. The resume usually has the numbers.
 
-2. **Get the Firecrawl key.** Shortlist needs Firecrawl to find companies and read VC job boards. If the Firecrawl MCP server isn't connected, have the user grab a free key at firecrawl.dev and add the server, then keep going.
+2. **Check for Firecrawl, but don't stop for it.** If the Firecrawl MCP server is connected, Shortlist uses it for search. If it isn't, keep going with your own web search. find-roles explains what a key adds after the user has seen their first roles.
 
 3. **Write the facts file** (`facts.md`) in this format:
 
@@ -66,6 +66,6 @@ These wait until a step needs them:
 
 ## Rules
 
-- Only write to the tracker and the Resumes folder. Read everything else. Firecrawl is the only connector that's required.
+- Only write to the tracker and the Resumes folder. Read everything else. No connector is required. Firecrawl is recommended.
 - Never store raw emails or transcripts. Keep only the snippets the user confirms, each with a pointer to where it came from.
 - If something will end up in front of an employer, ask instead of guessing.

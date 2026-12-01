@@ -14,7 +14,6 @@ It won't fill out an application, submit one or send a message. That part's on y
 
 - Claude Code, Codex or another agent that reads Agent Skills
 - Python 3.10 or newer
-- A Firecrawl API key. The free tier is enough to start: [firecrawl.dev](https://firecrawl.dev)
 - Optionally, a Notion or Google Drive connector for the tracker, and an email or note-taker connector so it can find stories you've told
 
 ## Install
@@ -40,9 +39,9 @@ Then open the Plugins Directory, pick the Shortlist marketplace and install it.
 
 Copy the folders in `skills/` into your tool's skills folder and keep `bin/` and `shortlist/` next to them. Your tool's docs will say where that folder is.
 
-### Every tool
+### Recommended: Firecrawl
 
-Connect the Firecrawl MCP server with your key.
+Shortlist runs without any API key. Connecting the Firecrawl MCP server with a key from [firecrawl.dev](https://firecrawl.dev) makes search better. Built-in search tools mostly skip Ashby, the job board a lot of AI startups use, and in one test Ashby held about half the good matches. Firecrawl also powers the search for who's screening each role. Shortlist mentions this once a day at most when no key is connected.
 
 ## First run
 

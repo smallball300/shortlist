@@ -35,3 +35,20 @@ class SkillLint(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Nudge(unittest.TestCase):
+    def test_once_a_day(self):
+        import json
+        import os
+        with tempfile.TemporaryDirectory() as home:
+            env = {**os.environ, "SHORTLIST_HOME": home}
+
+            def nudge(*extra):
+                r = subprocess.run([sys.executable, str(ROOT / "bin" / "shortlist"), "nudge", "firecrawl", *extra],
+                                   capture_output=True, text=True, env=env)
+                return json.loads(r.stdout)["show"]
+            self.assertTrue(nudge("--peek", "--today", "2026-12-01"))
+            self.assertTrue(nudge("--today", "2026-12-01"))
+            self.assertFalse(nudge("--today", "2026-12-01"))
+            self.assertTrue(nudge("--today", "2026-12-02"))

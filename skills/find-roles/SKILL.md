@@ -13,20 +13,25 @@ The CLI is `python3 <plugin root>/bin/shortlist`, written as `shortlist` below. 
 
 2. **Read the watchlist.** `shortlist fetch --watchlist --out <shortlist home>/watch.json` checks every watched company's board through the free ATS APIs.
 
-3. **Find new companies with Firecrawl search.**
+3. **Find new companies with web search.** Use Firecrawl search if it's connected. If it isn't, use your own web search tool and keep going.
    - `shortlist ats list` gives each supported job board and its search site. Run one site-scoped query per board and role family, like `site:<search site> <role family> <industry>`.
-   - Save every result's url and title, exactly as Firecrawl returned them, to one JSON file. The titles carry the real company names, like "Operations Lead @ Acme Robotics", and the boards' own APIs often don't.
-   - Skip job aggregator search. In testing, most of what it returned was off target.
+   - Save every result's url and title, exactly as search returned them, to one JSON file. The titles carry the real company names, like "Operations Lead @ Acme Robotics", and the boards' own APIs often don't.
+   - If Firecrawl is connected and you also have your own web search, run the same queries through both. In testing they overlapped on only a few companies.
+   - **Without Firecrawl, Ashby needs a second pass.** Built-in search tools tend to ignore `site:jobs.ashbyhq.com`. Collect company names from everything else this run turned up (aggregator results, portfolio boards, YC listings, the watchlist's lookalikes), then run `shortlist ats guess --only ashby "<company>" ...` and pass the boards it prints to `shortlist fetch`. Boards that don't exist come back as errors and are skipped.
+   - Don't add aggregator results to the JSON file. In testing, most of what they returned was off target.
 
 4. **Read VC portfolio boards** for the user's stages and industries.
    - Firms are grouped into Tier 1, 2 and 3. Use the user's list if they've set one. Otherwise use the default in `references/vc-tiers.md`, which they can edit.
-   - A lot of portfolio boards run on Getro or Consider. Read them with Firecrawl scrape and keep each posting's own ATS link and company name. Add them to the same JSON file as url and title pairs, writing the title as "<role> @ <company>".
+   - A lot of portfolio boards run on Getro or Consider. Read them with Firecrawl scrape, or your own fetch tool if Firecrawl isn't connected, and keep each posting's own ATS link and company name. Add them to the same JSON file as url and title pairs, writing the title as "<role> @ <company>".
+   - Search results often link to single postings on these boards, like `jobs.<firm>.com/companies/<company>/jobs/...`. Open the posting, take its Apply link, and add that instead.
+   - If a board won't load, skip it and say so in one line. Don't guess at its postings.
    - Put the firm and tier in the Source column, like "Accel portfolio, Tier 1".
 
 5. **Fetch every new board,** merge it with step 2 and filter:
    `shortlist fetch --search <results file> --out <shortlist home>/search.json`, then
    `shortlist filter --roles <shortlist home>/watch.json <shortlist home>/search.json`. It keeps as many as the `roles_per_run` setting allows.
-   - Company names come from the board when it has one, otherwise from the Firecrawl title, never from the URL.
+   - Company names come from the board when it has one, otherwise from the search result title, never from the URL.
+   - The filter output has a `summary` with counts by drop reason and by source. Use it when the user asks why a run came back thin.
    - The filter drops:
      - roles already in the tracker, and repeats within the feed
      - former employers
@@ -47,9 +52,13 @@ The CLI is `python3 <plugin root>/bin/shortlist`, written as `shortlist` below. 
 
    Then add each one to the tracker as Prospect.
 
+   If Firecrawl isn't connected, run `shortlist nudge firecrawl`. If it prints `"show": true`, add this after the roles, once:
+
+   > Heads up: Shortlist works without Firecrawl, but it misses most roles posted on Ashby, the job board a lot of AI startups use. In one test that was about half the good matches. Firecrawl is also what Shortlist uses to look up who's screening for each role. You can get a key at firecrawl.dev and add it whenever.
+
 7. **Learn in the background.**
    - Log every like, skip and reason with `shortlist taste log`.
-   - For each company the user liked or applied to, find lookalikes, up to the `lookalikes_per_company` setting, with Firecrawl search: direct competitors, startups in the same space and companies with the same investors. Add each with `shortlist watch add --company X --board ats:slug --source lookalike --related-to <liked company>`.
+   - For each company the user liked or applied to, find lookalikes, up to the `lookalikes_per_company` setting, with web search: direct competitors, startups in the same space and companies with the same investors. Add each with `shortlist watch add --company X --board ats:slug --source lookalike --related-to <liked company>`.
    - On the schedule in the `taste_review_days` setting, read the taste log and change criteria in `profile.json`, no more than the `taste_max_changes` setting allows. Show the user each change, the evidence for it and a one-line undo.
 
 ## Rules

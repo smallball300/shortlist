@@ -9,7 +9,8 @@ The CLI is `python3 <plugin root>/bin/shortlist`, written as `shortlist` below. 
 
 ## Steps
 
-1. **Pick the person who decides.** At a company smaller than the `founder_contact_under` setting, that's the founder or the lead of the function the role reports to. At a bigger company, it's the hiring manager if the posting names one, otherwise the team's recruiter. Use Firecrawl search on the company site, team page, press and LinkedIn results, and say where you found them.
+1. **Pick the person who decides.** At a company smaller than the `founder_contact_under` setting, that's the founder or the lead of the function the role reports to. At a bigger company, it's the hiring manager if the posting names one, otherwise the team's recruiter. Search the company site, team page, press and LinkedIn results, with Firecrawl if it's connected and your own web search if it isn't, and say where you found them.
+   - Without Firecrawl, run `shortlist nudge firecrawl`. If it prints `"show": true`, show the Firecrawl note from find-roles step 6 once, after the draft.
 
 2. **Find the email** with the lookup the user picked the first time this skill ran: an email-finder tool they've connected, Hunter's free tier, or none.
    - Verify the address. If the domain accepts any address, mark it "unconfirmed".
