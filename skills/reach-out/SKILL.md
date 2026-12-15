@@ -16,10 +16,17 @@ The CLI is `python3 <plugin root>/bin/shortlist`, written as `shortlist` below. 
    - Verify the address. If the domain accepts any address, mark it "unconfirmed".
    - With no lookup, give the person's LinkedIn URL and draft the note for LinkedIn instead.
 
-3. **Draft the note** in the user's voice, using a sent email or a note they've edited as the sample. Keep it within the `note_max_sentences` setting, covering:
+3. **Draft the note** in the user's voice. Keep it within the `note_max_sentences` setting, covering:
    - why this company, specific to what it does
    - one fact from `facts.md` that matches the role's main need
    - that they applied, plus one easy ask
+
+   If the Prose MCP server is connected (`write_with_prose`), let it write the note. Don't write a draft yourself and then ask Prose to fix it. Pick the company reason and the fact yourself, then pass them to Prose as notes:
+   - `instructions`: who is writing to whom, LinkedIn or email, no more sentences than the `note_max_sentences` setting, plain and direct, and the hard rules: no em dashes, no parentheses except around acronyms, nothing from the never-mention list or the banned phrases in `rules.md`, only the facts given, and everything under Rules below.
+   - `prompt`: the person's name and title, what the company does, the role's main need, the one fact copied exactly from `facts.md`, when they applied and the ask. Keep the facts about the user apart from the facts about the company.
+   - `references`: 1 to 3 of the user's sent emails or notes they've edited, with `author: "me"`. If there are none, call Prose anyway and offer afterward to redo the note once they share a sample.
+
+   Use what Prose returns as the draft and don't send it through another rewrite. Change it only to fix a wrong fact or a gate finding, and change as few words as you can. If Prose isn't connected or the call fails, write the note yourself, using a sent email or a note they've edited as the sample.
 
 4. **Run the gate:** `shortlist gate note.txt --kind note --job posting.txt`. Fix every hard finding before you show it.
 

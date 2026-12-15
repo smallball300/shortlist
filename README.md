@@ -15,6 +15,7 @@ It won't fill out an application, submit one or send a message. That part's on y
 - Claude Code, Codex or another agent that reads Agent Skills
 - Python 3.10 or newer
 - Optionally, a Notion or Google Drive connector for the tracker, and an email or note-taker connector so it can find stories you've told
+- Optionally, the [Prose](https://labs.slashy.com) MCP server. When it's connected, reach-out has it write the note to the hiring manager. Each note uses some Prose credit.
 
 ## Install
 
